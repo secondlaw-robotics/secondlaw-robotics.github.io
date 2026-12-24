@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecondLaw: many models, one agent</title>
+<meta name="description" content="SecondLaw builds Physics Harness, which gives a single robotic agent access to learned policies, 3D vision, and the mathematics of motion and contact for zero-shot robot control.">
+<meta property="og:title" content="SecondLaw: many models, one agent">
+<meta property="og:description" content="We bring vision, prediction, and physics together to achieve fast, truly zero-shot robot control.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0c'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23e9960c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0a0a0c;
+    --cream: #faf5e4;
+    --cream-dim: rgba(250, 245, 228, 0.66);
+    --rule: rgba(250, 245, 228, 0.28);
+    --signal: #e9960c;
+    --display: "Red Hat Display", "Helvetica Neue", Arial, sans-serif;
+    --text: "Red Hat Text", "Helvetica Neue", Arial, sans-serif;
+    --gutter: clamp(1.25rem, 5vw, 4.5rem);
+    --measure: 34rem;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--cream);
+    font-family: var(--text);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  h1, h2, h3, p { margin: 0; }
+  a { color: inherit; }
+  a:focus-visible, .button:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 4px;
+  }
+
+  .wrap {
+    max-width: 78rem;
+    margin: 0 auto;
+    padding-left: var(--gutter);
+    padding-right: var(--gutter);
+  }
+
+  /* Header */
+  .site-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-top: 2rem;
+    padding-bottom: 1rem;
+  }
+  .wordmark {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.75rem;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+  .site-nav { display: flex; gap: clamp(1rem, 3vw, 2.25rem); }
+  .site-nav a {
+    font-size: 0.975rem;
+    color: var(--cream-dim);
+    text-decoration: none;
+  }
+  .site-nav a:hover { color: var(--cream); }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: center;
+    min-height: min(46rem, 82vh);
+    padding-top: 3rem;
+    padding-bottom: 3rem;
+  }
+  .hero h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2.6rem, 6.6vw, 5.6rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+  .hero h1 span { display: block; white-space: nowrap; }
+  .hero .lede {
+    max-width: 25rem;
+    margin-top: 2rem;
+    font-size: clamp(1.15rem, 1.9vw, 1.5rem);
+    line-height: 1.35;
+  }
+  .hero .button { margin-top: 2.5rem; }
+  .mark {
+    justify-self: end;
+    width: min(100%, 27rem);
+    margin-right: calc(var(--gutter) * -1);
+  }
+  .mark svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .mark .strand {
+    fill: none;
+    stroke: var(--cream);
+    stroke-width: 8;
+    stroke-linecap: butt;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 1.5s cubic-bezier(.6,.05,.25,1) forwards;
+  }
+  .mark .strand:nth-of-type(2) { animation-delay: .12s; }
+  .mark .strand:nth-of-type(3) { animation-delay: .24s; }
+  .mark .body { fill: var(--cream); opacity: 0; animation: appear .7s ease-out 1.5s forwards; }
+  .mark .node { fill: var(--signal); opacity: 0; animation: appear .3s ease-out 1.35s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes appear { to { opacity: 1; } }
+
+  .button {
+    display: inline-block;
+    padding: 0.85rem 1.5rem;
+    border-radius: 999px;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1rem;
+    text-decoration: none;
+  }
+  .button:hover { background: #fff; }
+
+  /* Visit strip: the poster's footer */
+  .visit {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 2rem;
+    border-top: 2px solid var(--cream);
+    padding-top: 2rem;
+    padding-bottom: 2.25rem;
+  }
+  .visit-what {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: clamp(1.4rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+  .visit-where { font-size: clamp(1rem, 1.9vw, 1.35rem); color: var(--cream-dim); margin-top: 0.3rem; }
+  .visit-when {
+    border-left: 2px solid var(--cream);
+    padding-left: 2rem;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2rem, 5.5vw, 3.75rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  /* Sections */
+  .band { border-top: 1px solid var(--rule); padding-top: clamp(4rem, 9vw, 7rem); padding-bottom: clamp(4rem, 9vw, 7rem); }
+  .band h2 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(1.9rem, 4.2vw, 3.1rem);
+    line-height: 1.06;
+    letter-spacing: -0.028em;
+    max-width: 22ch;
+  }
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 6vw, 5rem);
+    align-items: start;
+  }
+  .prose p { max-width: var(--measure); }
+  .prose p + p { margin-top: 1.1rem; }
+  .prose .aside { color: var(--cream-dim); }
+
+  /* Physics Harness: three thin strands in, one thick line out */
+  .harness-intro { max-width: var(--measure); margin-top: 1.5rem; color: var(--cream-dim); }
+  .strands {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    margin-top: 3.5rem;
+    list-style: none;
+    padding: 0;
+  }
+  .strands li { border-top: 3px solid var(--cream); padding-top: 1.25rem; }
+  .strands h3 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.35rem;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+  }
+  .strands p { margin-top: 0.6rem; color: var(--cream-dim); font-size: 1rem; }
+  .outcome {
+    position: relative;
+    margin-top: 3.5rem;
+    border-top: 14px solid var(--cream);
+    padding-top: 1.75rem;
+  }
+  .outcome::before {
+    content: "";
+    position: absolute;
+    top: -21px; left: 0;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--signal);
+    box-shadow: 0 0 0 5px var(--ink);
+  }
+  .outcome p {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: clamp(1.35rem, 2.9vw, 2.1rem);
+    line-height: 1.22;
+    letter-spacing: -0.018em;
+    max-width: 34ch;
+  }
+
+  /* Demo */
+  .demo-frame {
+    margin-top: 2.5rem;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--rule);
+    display: grid;
+    place-items: center;
+    text-align: center;
+    padding: 1.5rem;
+    color: var(--cream-dim);
+  }
+  .demo-frame video, .demo-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+  /* Team */
+  .people {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    margin-top: 2.5rem;
+    list-style: none;
+    padding: 0;
+  }
+  .people li { border-top: 1px solid var(--rule); padding-top: 1.1rem; }
+  .people .name { font-family: var(--display); font-weight: 700; font-size: 1.2rem; }
+  .people .name a { text-decoration-color: var(--rule); text-underline-offset: 0.2em; }
+  .people .name a:hover { text-decoration-color: var(--signal); }
+  .people .role { color: var(--cream-dim); font-size: 1rem; margin-top: 0.2rem; }
+
+  /* Contact */
+  .contact h2 { max-width: 18ch; }
+  .contact .prose { margin-top: 1.5rem; }
+  .contact .email {
+    display: inline-block;
+    margin-top: 2.25rem;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(1.5rem, 4.6vw, 3rem);
+    letter-spacing: -0.025em;
+    text-decoration-color: var(--signal);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.18em;
+  }
+
+  .site-footer {
+    border-top: 1px solid var(--rule);
+    padding-top: 1.75rem;
+    padding-bottom: 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    font-size: 0.925rem;
+    color: var(--cream-dim);
+  }
+
+  @media (max-width: 52rem) {
+    .hero { grid-template-columns: 1fr; min-height: 0; padding-top: 2.5rem; }
+    .mark { width: min(56%, 15rem); margin-bottom: 2rem; order: -1; }
+    .split { grid-template-columns: 1fr; }
+    .strands, .people { grid-template-columns: 1fr; gap: 2rem; }
+    .visit { grid-template-columns: 1fr; gap: 1.25rem; }
+    .visit-when { border-left: 0; padding-left: 0; }
+    .site-nav a:not(.keep) { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .mark .strand { animation: none; stroke-dashoffset: 0; }
+    .mark .body, .mark .node { animation: none; opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap site-header">
+  <a class="wordmark" href="#top" aria-label="SecondLaw home">SecondLaw</a>
+  <nav class="site-nav" aria-label="Sections">
+    <a href="#harness">Physics Harness</a>
+    <a href="#demo">Demo</a>
+    <a class="keep" href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main id="top">
+
+  <section class="wrap hero">
+    <div>
+      <h1><span>Many models.</span><span>One agent.</span></h1>
+      <p class="lede">We bring vision, prediction, and physics together to achieve fast, truly zero-shot robot control.</p>
+      <a class="button" href="#contact">Meet us in the Bay Area</a>
+    </div>
+
+    <!-- The mark: three strands converge on one point and leave as a single line -->
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 460 700" role="presentation">
+        <path class="strand" pathLength="1" d="M460 12 C 230 8, 60 60, 90 180 C 108 250, 190 290, 252 322"/>
+        <path class="strand" pathLength="1" d="M460 24 C 260 24, 110 75, 128 180 C 140 245, 200 285, 252 322"/>
+        <path class="strand" pathLength="1" d="M460 36 C 290 40, 158 90, 164 180 C 170 240, 212 280, 252 322"/>
+        <path class="body" d="M252 318 C 400 370, 462 470, 456 540 C 446 650, 300 690, 0 690 L 0 655 C 260 655, 390 620, 395 545 C 400 470, 340 380, 252 326 Z"/>
+        <circle class="node" cx="252" cy="322" r="13"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="wrap visit" aria-label="Bay Area visit">
+    <div>
+      <p class="visit-what">Fundraising meetings</p>
+      <p class="visit-where">San Francisco + San Jose</p>
+    </div>
+    <p class="visit-when">12/28–1/4</p>
+  </section>
+
+  <section class="wrap band" id="thesis">
+    <div class="split">
+      <h2>Robotics has split into camps.</h2>
+      <div class="prose">
+        <p>Some teams bet on vision-language-action models. Others bet on world action models or diffusion policies. Each camp is strong where the others are weak.</p>
+        <p>Meanwhile, robotic agents are already beating specialized models across multiple benchmarks.</p>
+        <p>We think the next leap in robot control comes from bringing these approaches together under one agent.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap band" id="harness">
+    <h2>Physics Harness gives one agent every tool.</h2>
+    <p class="harness-intro">Instead of training one model to do everything, the agent calls the right model for each part of the problem and checks the result against physics.</p>
+
+    <ul class="strands">
+      <li>
+        <h3>Learned policies</h3>
+        <p>VLAs, world action models, and diffusion policies, used where each one is strongest.</p>
+      </li>
+      <li>
+        <h3>3D vision</h3>
+        <p>The geometry of the scene and the object, so the agent knows what it is handling.</p>
+      </li>
+      <li>
+        <h3>Motion and contact</h3>
+        <p>The mathematics of how bodies move and touch, so plans hold up in the real world.</p>
+      </li>
+    </ul>
+
+    <div class="outcome">
+      <p>A robot adapts to an unfamiliar object with a few model calls and no task-specific demonstrations, across rigid and soft materials.</p>
+    </div>
+  </section>
+
+  <section class="wrap band" id="demo">
+    <h2>See it work.</h2>
+    <!-- TODO: replace the placeholder text below with your video, e.g.
+         <video src="demo.mp4" controls playsinline poster="demo-poster.jpg"></video>
+         or a YouTube/Vimeo <iframe>. -->
+    <div class="demo-frame">
+      <p>Demo video coming soon.</p>
+    </div>
+  </section>
+
+  <!-- Team section, hidden for now. To bring it back, uncomment this block,
+       fill in the names, and add <a href="#team">Team</a> to the nav at the top.
+  <section class="wrap band" id="team">
+    <h2>A Harvard-based robotics startup.</h2>
+    <ul class="people">
+      <li>
+        <p class="name">Name</p>
+        <p class="role">Role. One line of background.</p>
+      </li>
+    </ul>
+  </section>
+  -->
+
+  <section class="wrap band contact" id="contact">
+    <h2>We are in San Francisco and San Jose from Dec 28 to Jan 4.</h2>
+    <div class="prose">
+      <p>Investors interested in the round, and researchers in robotics, computer vision, or physics who want to collaborate, are welcome. We can meet in person or by video.</p>
+    </div>
+    <!-- TODO: replace both occurrences of the address below with your real contact email -->
+    <a class="email" href="mailto:hello@example.com">hello@example.com</a>
+  </section>
+
+</main>
+
+<footer class="wrap site-footer">
+  <span>© 2026 SecondLaw, a Harvard-based robotics startup</span>
+  <span>Cambridge, Massachusetts</span>
+</footer>
+
+</body>
+</html>
